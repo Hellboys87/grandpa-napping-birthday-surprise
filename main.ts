@@ -1,6 +1,6 @@
 // Grandpa Napping Through His Own Birthday Surprise
 // One-image entry: copies the bundled entry.png to the output directory.
-import { copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -13,8 +13,16 @@ const source = path.join(here, "entry.png");
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 const destination = path.join(outputDir, "entry.png");
 
+// Fail clearly if the bundled image is missing, instead of throwing
+// an opaque ENOENT from deep inside copyFileSync.
+if (!existsSync(source)) {
+  console.error(`Error: bundled entry.png not found at ${source}`);
+  process.exit(1);
+}
+
 // Make sure the output directory exists before copying.
 mkdirSync(outputDir, { recursive: true });
 copyFileSync(source, destination);
 
-console.log(`Wrote ${destination}`);
+const { size } = statSync(destination);
+console.log(`Wrote ${destination} (${size} bytes)`);
